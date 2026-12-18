@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="一款简洁流畅的网页版扫雷游戏，支持初级、中级、高级难度，离线可玩。">
+  <meta name="theme-color" content="#eef3f9">
+  <title>扫雷 · Minesweeper</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('minesweeper.theme.v1');
+        var theme = saved === 'light' || saved === 'dark'
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#board">跳到棋盘</a>
+
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M12 1.8v20.4M1.8 12h20.4M4.8 4.8l14.4 14.4M19.2 4.8 4.8 19.2"/>
+            </g>
+            <circle cx="12" cy="12" r="5.4" fill="currentColor"/>
+            <circle cx="10.2" cy="10.2" r="1.45" fill="var(--brand-mark-bg)"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>扫雷</strong>
+          <span>MINESWEEPER</span>
+        </span>
+      </div>
+
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="切换到深色模式" aria-pressed="false" title="切换到深色模式">
+        <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M20.4 14.7A8.5 8.5 0 0 1 9.3 3.6 8.5 8.5 0 1 0 20.4 14.7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+        <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="game-card" aria-labelledby="gameTitle">
+        <div class="game-heading">
+          <div>
+            <p class="eyebrow">CLASSIC PUZZLE</p>
+            <h1 id="gameTitle">扫雷</h1>
+            <p class="subtitle">翻开所有安全格，避开隐藏的地雷。</p>
+          </div>
+        </div>
+
+        <div class="difficulty" role="group" aria-label="选择难度">
+          <button class="difficulty-button" type="button" data-difficulty="beginner" aria-pressed="true">
+            <span class="difficulty-name">初级</span>
+            <span class="difficulty-meta">9 × 9 · 10 雷</span>
+          </button>
+          <button class="difficulty-button" type="button" data-difficulty="intermediate" aria-pressed="false">
+            <span class="difficulty-name">中级</span>
+            <span class="difficulty-meta">16 × 16 · 40 雷</span>
+          </button>
+          <button class="difficulty-button" type="button" data-difficulty="expert" aria-pressed="false">
+            <span class="difficulty-name">高级</span>
+            <span class="difficulty-meta">30 × 16 · 99 雷</span>
+          </button>
+        </div>
+
+        <div class="game-panel">
+          <div class="hud">
+            <div class="hud-item">
+              <span class="hud-label">剩余雷数</span>
+              <span class="hud-value" id="mineValue">
+                <svg class="hud-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M7 21V4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M8 5.8c3.1-1.8 5.5 1.3 9.5 0V13c-4 1.3-6.4-1.8-9.5 0V5.8Z" fill="currentColor"/>
+                  <path d="M4.5 21h6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+                <span id="mineCount">010</span>
+              </span>
+            </div>
+
+            <button id="resetButton" class="reset-button" type="button" aria-label="重新开始游戏" title="重新开始"></button>
+
+            <div class="hud-item hud-item--end">
+              <span class="hud-label">用时</span>
+              <span class="hud-value">
+                <svg class="hud-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12.5" r="7.8" stroke="currentColor" stroke-width="1.9"/>
+                  <path d="M12 8v4.8l3 1.9M9.5 2.8h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span id="timer">000</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="board-shell" id="boardShell">
+            <div id="board" class="board" role="grid" aria-label="扫雷棋盘" tabindex="-1"></div>
+          </div>
+          <p class="scroll-hint" id="scrollHint" hidden>左右滑动查看完整棋盘</p>
+
+          <div id="statusMessage" class="status-message" data-status="ready" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="statusText">准备开始</span>
+          </div>
+        </div>
+
+        <div class="game-footer">
+          <div class="best-time">
+            <span class="best-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M8 5.5H5.2V7a3 3 0 0 0 2.8 3M16 5.5h2.8V7a3 3 0 0 1-2.8 3M12 12.5V17M8.5 20h7M9.8 17h4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div>
+              <span class="best-label">本难度最佳</span>
+              <strong id="bestTime">--</strong>
+            </div>
+          </div>
+          <p class="controls">
+            <span class="desktop-hint">左键翻开 · 右键插旗 · 点击数字快速展开</span>
+            <span class="mobile-hint">轻点翻开 · 长按插旗 · 点击数字快速展开</span>
+          </p>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-label="玩法说明">
+        <section class="info-card">
+          <p class="eyebrow">HOW TO PLAY</p>
+          <h2>三步上手</h2>
+          <ol class="steps">
+            <li>
+              <span class="step-number" aria-hidden="true">1</span>
+              <div>
+                <h3>翻开安全格</h3>
+                <p>第一次点击一定安全。数字表示周围 8 格中隐藏的地雷数量。</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-number" aria-hidden="true">2</span>
+              <div>
+                <h3>插旗做标记</h3>
+                <p>右键（手机上长按）为可疑格子插旗，再次操作即可取消。</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-number" aria-hidden="true">3</span>
+              <div>
+                <h3>数字快速展开</h3>
+                <p>已翻开数字格周围的旗数匹配时，点击它可一次展开其余相邻格。</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="tip-card">
+          <span class="tip-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M9 18h6M10 21h4M8.6 14.6a6 6 0 1 1 6.8 0c-.8.6-1.2 1.4-1.2 2.4H9.8c0-1-.4-1.8-1.2-2.4Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div>
+            <strong>小提示</strong>
+            <p>先翻开角落和大片空白区域，再从边缘数字一步步推理。</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <span>经典扫雷 · 离线可玩</span>
+      <span>无需安装，打开浏览器即可开始</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

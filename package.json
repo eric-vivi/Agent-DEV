@@ -1,0 +1,10 @@
+{
+  "name": "web-minesweeper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A polished, dependency-free web version of Minesweeper.",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "test": "node --test"
+  }
+}
